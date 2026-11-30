@@ -13,7 +13,11 @@ class UserconfigView(tk.Frame):
     def __init__(self, parent, usuario_actual=None, on_perfil_actualizado=None):
         super().__init__(parent, bg=COLORES["blanco_fondo"])
         self.usuario_actual = usuario_actual or {}
-        self.user_id = self.usuario_actual.get("user_id")
+        self.identificador = (
+            self.usuario_actual.get("institutional_id")
+            or self.usuario_actual.get("user_id")
+        )
+        self.user_id_real = self.usuario_actual.get("user_id")
         self.on_perfil_actualizado = on_perfil_actualizado
         self.datos_originales = {}
 
@@ -156,7 +160,7 @@ class UserconfigView(tk.Frame):
     # ---------- Pestaña 1: Perfil ----------
     def construir_perfil(self, parent):
         datos = self._tarjeta(parent, "Datos del usuario")
-        self.entry_id = self._campo(datos, 0, "ID / Matrícula", "", solo_lectura=True)
+        self.entry_id = self._campo(datos, 0, "ID Institucional", "", solo_lectura=True)
         self.entry_nombre = self._campo(datos, 1, "Nombre completo", "")
         self.entry_rol = self._campo(datos, 2, "Rol", "", solo_lectura=True)
         self.entry_extra = self._campo(datos, 3, "Área / Carrera / Teléfono", "", solo_lectura=True)
@@ -173,7 +177,9 @@ class UserconfigView(tk.Frame):
 
     def _aplicar_valores_a_campos(self, usuario):
         rol = usuario.get("user_type", "")
-        self._set_entry_valor(self.entry_id, usuario.get("user_id", ""), solo_lectura=True)
+        id_visible = usuario.get("institutional_id") or usuario.get("user_id") or ""
+
+        self._set_entry_valor(self.entry_id, id_visible, solo_lectura=True)
         self._set_entry_valor(self.entry_nombre, usuario.get("full_name", ""), solo_lectura=False)
         self._set_entry_valor(self.entry_rol, rol.capitalize(), solo_lectura=True)
 
@@ -186,11 +192,12 @@ class UserconfigView(tk.Frame):
             self._set_entry_valor(self.entry_extra, info_fija, solo_lectura=True)
 
     def cargar_datos_usuario(self):
-        usuario = obtener_usuario_perfil(self.user_id)
+        usuario = obtener_usuario_perfil(self.identificador)
         if not usuario:
             return
 
-        self.user_id = usuario["user_id"]
+        self.user_id_real = usuario.get("user_id")
+        self.identificador = usuario.get("institutional_id") or self.user_id_real
         self.usuario_actual.update(usuario)
         self.datos_originales = dict(usuario)
         self._aplicar_valores_a_campos(usuario)
@@ -202,7 +209,7 @@ class UserconfigView(tk.Frame):
             campo.delete(0, tk.END)
 
     def guardar_cambios(self):
-        if self.user_id is None:
+        if self.user_id_real is None:
             messagebox.showwarning("Sin usuario", "No se encontró un usuario registrado para actualizar.")
             return
 
@@ -221,7 +228,7 @@ class UserconfigView(tk.Frame):
             phone = self.entry_extra.get().strip()
 
         ok_perfil, msg_perfil = guardar_perfil_en_bd(
-            user_id=self.user_id,
+            user_id=self.user_id_real,
             full_name=nuevo_nombre,
             department_area=dept_area,
             phone=phone,
@@ -230,7 +237,6 @@ class UserconfigView(tk.Frame):
             messagebox.showerror("Error al guardar", msg_perfil)
             return
 
-        # Si el usuario también llenó campos de contraseña, validar y guardar
         p_actual = self.entry_pass_actual.get()
         p_nueva = self.entry_pass_nueva.get()
         p_confirm = self.entry_pass_confirmar.get()
@@ -249,7 +255,7 @@ class UserconfigView(tk.Frame):
                 messagebox.showwarning("Contraseña corta", "La nueva contraseña debe tener al menos 4 caracteres.")
                 return
 
-            ok_pass, msg_pass = actualizar_password_en_bd(self.user_id, p_actual, p_nueva)
+            ok_pass, msg_pass = actualizar_password_en_bd(self.user_id_real, p_actual, p_nueva)
             if not ok_pass:
                 messagebox.showerror("Error de contraseña", msg_pass)
                 return
@@ -257,8 +263,8 @@ class UserconfigView(tk.Frame):
             for campo in (self.entry_pass_actual, self.entry_pass_nueva, self.entry_pass_confirmar):
                 campo.delete(0, tk.END)
 
-        # Recargar desde la BD para asegurar que la UI refleje lo guardado
         self.cargar_datos_usuario()
         if self.on_perfil_actualizado:
             self.on_perfil_actualizado(self.usuario_actual)
+
         messagebox.showinfo("Éxito", msg_perfil)

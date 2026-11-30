@@ -42,17 +42,17 @@ class LoginView(tk.Frame):
             bg=COLORES["gris_claro"],
         ).pack(pady=(2, 20))
 
-        # Campo ID / Matrícula
+        # Campo Institutional ID
         tk.Label(
             card,
-            text="ID / MATRÍCULA",
+            text="ID INSTITUCIONAL",
             font=FUENTES["etiqueta"],
             fg=COLORES["texto_ayuda"],
             bg=COLORES["gris_claro"],
             anchor="w",
         ).pack(fill="x")
 
-        self.entry_id = tk.Entry(
+        self.entry_institutional_id = tk.Entry(
             card,
             font=FUENTES["texto_normal"],
             bg=COLORES["blanco_fondo"],
@@ -61,8 +61,8 @@ class LoginView(tk.Frame):
             bd=1,
             width=28,
         )
-        self.entry_id.pack(fill="x", pady=(4, 14), ipady=6)
-        self.entry_id.focus_set()
+        self.entry_institutional_id.pack(fill="x", pady=(4, 14), ipady=6)
+        self.entry_institutional_id.focus_set()
 
         # Campo Contraseña
         tk.Label(
@@ -102,22 +102,18 @@ class LoginView(tk.Frame):
         btn_login.pack(fill="x")
 
         # Permitir iniciar sesión con Enter
-        self.entry_id.bind("<Return>", lambda e: self.entry_pass.focus_set())
+        self.entry_institutional_id.bind("<Return>", lambda e: self.entry_pass.focus_set())
         self.entry_pass.bind("<Return>", lambda e: self._intentar_login())
 
     def _intentar_login(self):
-        raw_id = self.entry_id.get().strip()
+        institutional_id = self.entry_institutional_id.get().strip()
         password = self.entry_pass.get()
 
-        if not raw_id or not password:
-            messagebox.showwarning("Campos incompletos", "Ingresa tu ID/matrícula y contraseña.")
+        if not institutional_id or not password:
+            messagebox.showwarning("Campos incompletos", "Ingresa tu ID institucional y contraseña.")
             return
 
-        if not raw_id.isdigit():
-            messagebox.showwarning("ID inválido", "El ID/matrícula debe ser numérico.")
-            return
-
-        usuario, error = autenticar_usuario(int(raw_id), password)
+        usuario, error = autenticar_usuario(institutional_id, password)
         if error:
             messagebox.showerror("Error de acceso", error)
             return

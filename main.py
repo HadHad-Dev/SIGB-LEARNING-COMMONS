@@ -9,6 +9,8 @@ from vistas.objetos import ObjetosView
 from vistas.libros import LibrosView
 from vistas.userconfig import UserconfigView
 from vistas.ayuda import AyudaView
+
+
 class AppPrincipal(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -19,6 +21,7 @@ class AppPrincipal(tk.Tk):
         self.usuario_actual = None
         self.vista_actual = None
         self.main_container = None
+        self.lbl_sidebar_nombre = None
 
         self.contenedor_principal = tk.Frame(self, bg=COLORES["blanco_fondo"])
         self.contenedor_principal.pack(fill="both", expand=True)
@@ -30,6 +33,7 @@ class AppPrincipal(tk.Tk):
             widget.destroy()
         self.vista_actual = None
         self.main_container = None
+        self.lbl_sidebar_nombre = None
 
     def mostrar_login(self):
         self.usuario_actual = None
@@ -40,6 +44,12 @@ class AppPrincipal(tk.Tk):
     def al_iniciar_sesion(self, usuario):
         self.usuario_actual = usuario
         self.construir_layout()
+
+    def _refrescar_info_usuario_sidebar(self, usuario):
+        if self.usuario_actual is not None:
+            self.usuario_actual.update(usuario)
+        if self.lbl_sidebar_nombre and self.lbl_sidebar_nombre.winfo_exists():
+            self.lbl_sidebar_nombre.config(text=self.usuario_actual.get("full_name", ""))
 
     def construir_layout(self):
         self._limpiar_contenedor_principal()
@@ -57,19 +67,20 @@ class AppPrincipal(tk.Tk):
         self.image = load_image("img/UTRLOGO.png", (200, 100))
         tk.Label(self.sidebar, image=self.image, bg=COLORES["rojo_principal"]).pack(pady=10)
 
-        # Info del usuario autenticado
         if self.usuario_actual:
-            tk.Label(
+            self.lbl_sidebar_nombre = tk.Label(
                 self.sidebar,
-                text=self.usuario_actual["full_name"],
+                text=self.usuario_actual.get("full_name", ""),
                 bg=COLORES["rojo_principal"],
                 fg=COLORES["blanco_fondo"],
                 font=FUENTES["etiqueta"],
                 wraplength=210,
-            ).pack(padx=15, pady=(0, 2))
+            )
+            self.lbl_sidebar_nombre.pack(padx=15, pady=(0, 2))
+
             tk.Label(
                 self.sidebar,
-                text=self.usuario_actual["user_type"].capitalize(),
+                text=str(self.usuario_actual.get("user_type", "")).capitalize(),
                 bg=COLORES["rojo_principal"],
                 fg=COLORES["blanco_fondo"],
                 font=FUENTES["texto_ayuda"],
@@ -98,7 +109,6 @@ class AppPrincipal(tk.Tk):
                 command=comando,
             ).pack(fill="x", pady=0)
 
-        # Cerrar sesión + Centro de ayuda abajo
         tk.Button(
             self.sidebar,
             text="Cerrar sesión",
@@ -124,7 +134,7 @@ class AppPrincipal(tk.Tk):
             padx=20,
             pady=10,
             activebackground=COLORES["rosa_claro"],
-            command=None,
+            command=lambda: self.cambiar_vista(AyudaView),
         ).pack(fill="x", side="bottom")
 
         self.main_container = tk.Frame(self.contenedor_principal, bg=COLORES["blanco_fondo"])
@@ -136,7 +146,20 @@ class AppPrincipal(tk.Tk):
         if self.vista_actual is not None:
             self.vista_actual.destroy()
 
-        self.vista_actual = ClaseVista(self.main_container)
+        if ClaseVista is UserconfigView:
+            self.vista_actual = ClaseVista(
+                self.main_container,
+                usuario_actual=self.usuario_actual,
+                on_perfil_actualizado=self._refrescar_info_usuario_sidebar,
+            )
+        elif ClaseVista is CubiculosView:
+            self.vista_actual = ClaseVista(
+                self.main_container,
+                usuario_actual=self.usuario_actual,
+            )
+        else:
+            self.vista_actual = ClaseVista(self.main_container)
+
         self.vista_actual.pack(fill="both", expand=True)
 
 

@@ -205,19 +205,19 @@ class CubiculosView(tk.Frame):
         )
         self.btn_liberar.pack(fill="x", pady=5)
 
-        for texto in ("Extender tiempo", "Liberar cubículo"):
-            tk.Button(
-                acciones,
-                text=texto,
-                bg=COLORES["blanco_fondo"],
-                fg=COLORES["texto_principal"],
-                font=FUENTES["texto_normal"],
-                relief="solid",
-                bd=1,
-                padx=15,
-                pady=8,
-                cursor="hand2",
-            ).pack(fill="x", pady=5)
+        # for texto in ("Extender tiempo", "Liberar cubículo"):
+        #     tk.Button(
+        #         acciones,
+        #         text=texto,
+        #         bg=COLORES["blanco_fondo"],
+        #         fg=COLORES["texto_principal"],
+        #         font=FUENTES["texto_normal"],
+        #         relief="solid",
+        #         bd=1,
+        #         padx=15,
+        #         pady=8,
+        #         cursor="hand2",
+        #     ).pack(fill="x", pady=5)
 
     def cargar_datos(self):
         kpis = obtener_kpis_cubi()

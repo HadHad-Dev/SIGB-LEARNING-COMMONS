@@ -1,11 +1,10 @@
 from database.conexion import obtener_conexion
 
 
-def obtener_usuario_perfil(user_id=None):
+def obtener_usuario_perfil(identificador=None):
     """
-    Obtiene los datos del usuario indicado.
-    Si user_id es None, devuelve el primer usuario registrado en la BD
-    para que los campos siempre tengan datos reales por defecto.
+    Obtiene los datos del usuario por institutional_id o user_id.
+    Si identificador es None, devuelve el primer usuario registrado.
     """
     conexion = obtener_conexion()
     if conexion is None:
@@ -13,10 +12,11 @@ def obtener_usuario_perfil(user_id=None):
 
     cursor = conexion.cursor(dictionary=True)
     try:
-        if user_id is not None:
+        if identificador is not None:
             sql = """
                 SELECT
                     user_id,
+                    institutional_id,
                     full_name,
                     user_type,
                     gender,
@@ -26,13 +26,15 @@ def obtener_usuario_perfil(user_id=None):
                     department_area,
                     phone
                 FROM `user`
-                WHERE user_id = %s
+                WHERE institutional_id = %s OR user_id = %s
+                LIMIT 1
             """
-            cursor.execute(sql, (user_id,))
+            cursor.execute(sql, (identificador, identificador))
         else:
             sql = """
                 SELECT
                     user_id,
+                    institutional_id,
                     full_name,
                     user_type,
                     gender,
@@ -71,8 +73,11 @@ def guardar_perfil_en_bd(user_id: int, full_name: str, department_area=None, pho
 
         rol = actual["user_type"]
 
-        # Respetar chk_admin_area: solo 'administrativo' conserva department_area
-        dept_limpio = department_area.strip() if (rol == "administrativo" and department_area and department_area.strip()) else None
+        dept_limpio = (
+            department_area.strip()
+            if (rol == "administrativo" and department_area and department_area.strip())
+            else None
+        )
         if rol == "administrativo" and not dept_limpio:
             return False, "Los usuarios administrativos deben tener un área departamental."
 
